@@ -1,0 +1,255 @@
+{% extends "booking/base.html" %}
+{% block title %}BestBus Owner Admin — Payment Store & Revenue Dashboard{% endblock %}
+
+{% block content %}
+{% if not is_owner_authenticated %}
+<!-- OWNER LOGIN SCREEN -->
+<section style="background:linear-gradient(135deg,#0b5329,#15803d,#22c55e);padding:64px 20px;min-height:calc(100vh - 180px);display:flex;align-items:center;justify-content:center;">
+  <div class="rb-card" style="max-width:440px;width:100%;padding:32px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,0.22);margin:0;">
+    <div style="text-align:center;margin-bottom:22px;">
+      <span style="display:inline-flex;align-items:center;gap:6px;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;padding:5px 14px;border-radius:999px;font-size:12px;font-weight:800;">🔒 BESTBUS OWNER PORTAL</span>
+      <h1 style="margin:12px 0 6px;font-size:24px;font-weight:800;color:#0f172a;">Owner Payment Store Login</h1>
+      <p style="margin:0;font-size:13.5px;color:var(--rb-muted);">Sign in as the BestBus owner to view all customer payments, balances & bookings.</p>
+    </div>
+
+    {% if login_error %}
+    <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:14px;">
+      {{ login_error }}
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'owner_admin_login' %}">
+      {% csrf_token %}
+      <div class="rb-input-group" style="margin-bottom:14px;">
+        <label>Owner Username or Email</label>
+        <input type="text" name="username" class="rb-input" value="owner" placeholder="owner" required />
+      </div>
+      <div class="rb-input-group" style="margin-bottom:18px;">
+        <label>Password</label>
+        <input type="password" name="password" class="rb-input" placeholder="Enter owner password" required />
+      </div>
+      <button type="submit" class="rb-btn rb-btn-primary" style="width:100%;padding:13px;font-size:15px;">Sign In to Owner Payment Store</button>
+    </form>
+
+    <div style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#f0fdf4;border:1px dashed #86efac;font-size:12.5px;color:#166534;">
+      <strong>Default Owner Credentials:</strong><br/>
+      Username: <code>owner</code> &nbsp;|&nbsp; Password: <code>bestbus123</code>
+    </div>
+  </div>
+</section>
+
+{% else %}
+<!-- AUTHENTICATED BESTBUS OWNER PAYMENT STORE DASHBOARD -->
+<section style="background:linear-gradient(125deg,#064e3b 0%,#15803d 55%,#16a34a 100%);color:#ffffff;padding:34px 0 68px;">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+      <div>
+        <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:0.6px;">BESTBUS OWNER PAYMENT STORE · LIVE LEDGER</span>
+        <h1 style="margin:10px 0 4px;font-size:30px;font-weight:800;">{{ owner_account.owner_name }} — Revenue & Payments</h1>
+        <p style="margin:0;opacity:0.9;font-size:14px;">{{ owner_account.business_name }} · Owner Settlement UPI: <strong>{{ owner_account.upi_id }}</strong> · Bank A/C: <strong>{{ owner_account.bank_account_number }}</strong> ({{ owner_account.ifsc_code }})</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="rb-btn" style="background:#ffffff;color:#15803d;" onclick="openModal('ownerSettingsModal')">⚙ Edit Owner Account</button>
+        <a href="{% url 'owner_export_payments_csv' %}" class="rb-btn" style="background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.4);">⬇ Export CSV</a>
+        <a href="/admin/booking/paymenttransaction/" class="rb-btn" style="background:rgba(255,255,255,0.18);color:#ffffff;border:1px solid rgba(255,255,255,0.4);">Django DB Admin</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="margin-top:-42px;padding-bottom:64px;">
+  <!-- KPI WALLET CARDS -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;">
+    <div class="rb-card" style="margin:0;border:2px solid #16a34a;background:#ffffff;">
+      <div style="font-size:12px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Owner Net Balance Held</div>
+      <div style="font-size:30px;font-weight:800;color:#15803d;margin:6px 0 4px;">₹{{ owner_account.total_balance }}</div>
+      <div style="font-size:12px;color:#166534;font-weight:600;">✓ Kept in {{ owner_account.owner_name }} Account</div>
+    </div>
+
+    <div class="rb-card" style="margin:0;">
+      <div style="font-size:12px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Total Collected (Gross)</div>
+      <div style="font-size:28px;font-weight:800;color:#0f172a;margin:6px 0 4px;">₹{{ owner_account.total_collected }}</div>
+      <div style="font-size:12px;color:var(--rb-muted);">{{ total_credits_count }} successful payment{{ total_credits_count|pluralize }}</div>
+    </div>
+
+    <div class="rb-card" style="margin:0;">
+      <div style="font-size:12px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Total Refunded</div>
+      <div style="font-size:28px;font-weight:800;color:#dc2626;margin:6px 0 4px;">₹{{ owner_account.total_refunded }}</div>
+      <div style="font-size:12px;color:var(--rb-muted);">{{ total_refunds_count }} cancellation refund{{ total_refunds_count|pluralize }}</div>
+    </div>
+
+    <div class="rb-card" style="margin:0;">
+      <div style="font-size:12px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Active Confirmed Tickets</div>
+      <div style="font-size:28px;font-weight:800;color:#15803d;margin:6px 0 4px;">{{ confirmed_bookings_count }}</div>
+      <div style="font-size:12px;color:var(--rb-muted);">Real-time SQLite payment store</div>
+    </div>
+  </div>
+
+  <!-- PAYMENT METHOD BREAKDOWN -->
+  <div class="rb-card" style="padding:18px 22px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+      <strong style="font-size:14.5px;color:#0f172a;">Collections by Payment Method (Credited to BestBus Owner):</strong>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <span style="background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#166534;">UPI: ₹{{ method_totals.UPI }}</span>
+        <span style="background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#166534;">Card: ₹{{ method_totals.Card }}</span>
+        <span style="background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#166534;">NetBanking: ₹{{ method_totals.NetBanking }}</span>
+        <span style="background:#f0fdf4;border:1px solid #bbf7d0;padding:6px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#166534;">Wallet: ₹{{ method_totals.Wallet }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLETE PAYMENT STORE LEDGER -->
+  <div class="rb-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0;font-size:19px;font-weight:800;">All Payments List (BestBus Payment Store)</h2>
+        <div style="font-size:12.5px;color:var(--rb-muted);margin-top:2px;">Every booking payment and cancellation refund recorded in the BestBus backend</div>
+      </div>
+
+      <form method="get" action="{% url 'owner_admin' %}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" name="q" value="{{ q }}" class="rb-input" placeholder="Search TXN ID, PNR, Name, Phone..." style="width:230px;padding:8px 12px;font-size:13px;" />
+        <select name="method" class="rb-input" style="padding:8px 10px;font-size:13px;">
+          <option value="">All Methods</option>
+          <option value="UPI" {% if method_filter == 'UPI' %}selected{% endif %}>UPI</option>
+          <option value="Card" {% if method_filter == 'Card' %}selected{% endif %}>Card</option>
+          <option value="NetBanking" {% if method_filter == 'NetBanking' %}selected{% endif %}>NetBanking</option>
+          <option value="Wallet" {% if method_filter == 'Wallet' %}selected{% endif %}>Wallet</option>
+        </select>
+        <select name="type" class="rb-input" style="padding:8px 10px;font-size:13px;">
+          <option value="">All Types</option>
+          <option value="CREDIT" {% if type_filter == 'CREDIT' %}selected{% endif %}>Payments (Credit)</option>
+          <option value="REFUND" {% if type_filter == 'REFUND' %}selected{% endif %}>Refunds (Debit)</option>
+        </select>
+        <button type="submit" class="rb-btn rb-btn-primary rb-btn-sm">Filter</button>
+        {% if q or method_filter or type_filter %}
+        <a href="{% url 'owner_admin' %}" class="rb-btn rb-btn-outline rb-btn-sm">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    {% if transactions %}
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#f0fdf4;color:#166534;text-align:left;border-bottom:2px solid #bbf7d0;">
+            <th style="padding:11px 10px;">Transaction ID</th>
+            <th style="padding:11px 10px;">Date & Time</th>
+            <th style="padding:11px 10px;">PNR & Route</th>
+            <th style="padding:11px 10px;">Customer</th>
+            <th style="padding:11px 10px;">Method & Ref</th>
+            <th style="padding:11px 10px;">Type</th>
+            <th style="padding:11px 10px;text-align:right;">Amount</th>
+            <th style="padding:11px 10px;">Status / Account</th>
+            <th style="padding:11px 10px;">Ticket</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr style="border-bottom:1px solid #eef2f0;">
+            <td style="padding:11px 10px;font-weight:800;color:#0f172a;">{{ t.transaction_id }}</td>
+            <td style="padding:11px 10px;color:var(--rb-muted);white-space:nowrap;">{{ t.created_at|date:"d M Y, H:i" }}</td>
+            <td style="padding:11px 10px;">
+              <strong style="color:#15803d;">{{ t.booking.pnr }}</strong><br/>
+              <span style="font-size:11.5px;color:var(--rb-muted);">{{ t.booking.bus.source.name }} → {{ t.booking.bus.destination.name }}</span>
+            </td>
+            <td style="padding:11px 10px;">
+              <strong>{{ t.customer_name }}</strong><br/>
+              <span style="font-size:11.5px;color:var(--rb-muted);">{{ t.customer_phone }} · {{ t.customer_email }}</span>
+            </td>
+            <td style="padding:11px 10px;">
+              <strong>{{ t.payment_method }}</strong><br/>
+              <span style="font-size:11.5px;color:var(--rb-muted);">{{ t.payment_reference }}</span>
+            </td>
+            <td style="padding:11px 10px;">
+              {% if t.transaction_type == 'CREDIT' %}
+                <span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;">+ CREDIT</span>
+              {% else %}
+                <span style="background:#fee2e2;color:#991b1b;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;">- REFUND</span>
+              {% endif %}
+            </td>
+            <td style="padding:11px 10px;text-align:right;font-weight:800;font-size:14px;color:{% if t.transaction_type == 'CREDIT' %}#15803d{% else %}#dc2626{% endif %};">
+              {% if t.transaction_type == 'CREDIT' %}+{% else %}-{% endif %}₹{{ t.amount }}
+            </td>
+            <td style="padding:11px 10px;">
+              <span class="rb-status-badge {% if t.status == 'SUCCESS' %}CONFIRMED{% else %}CANCELLED{% endif %}">{{ t.status }}</span><br/>
+              <span style="font-size:11px;color:#166534;font-weight:600;">Owner: {{ t.owner_account.upi_id }}</span>
+            </td>
+            <td style="padding:11px 10px;">
+              <a href="{% url 'ticket_detail' t.booking.pnr %}" class="rb-btn rb-btn-outline rb-btn-sm">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px 16px;background:#f7fbf8;border-radius:14px;border:1px dashed #bbf7d0;">
+      <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:6px;">No payments recorded yet</div>
+      <div style="font-size:13.5px;color:var(--rb-muted);margin-bottom:16px;">Book a ticket on BestBus and the customer payment will instantly appear here and credit the BestBus Owner balance.</div>
+      <a href="{% url 'home' %}" class="rb-btn rb-btn-primary">Book a Test Ticket →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- EDIT OWNER ACCOUNT MODAL -->
+<div class="rb-modal-backdrop" id="ownerSettingsModal">
+  <div class="rb-modal" style="max-width:480px;">
+    <button type="button" class="rb-modal-close" onclick="closeModal('ownerSettingsModal')">&times;</button>
+    <h3 style="margin:0 0 6px;font-size:20px;color:#0f172a;">BestBus Owner Payment Account</h3>
+    <p style="margin:0 0 16px;font-size:13px;color:var(--rb-muted);">All customer ticket payments are stored and settled to this owner account.</p>
+
+    <form onsubmit="saveOwnerAccount(event)">
+      <div class="rb-input-group" style="margin-bottom:11px;">
+        <label>Owner Name</label>
+        <input type="text" id="owName" class="rb-input" value="{{ owner_account.owner_name }}" required />
+      </div>
+      <div class="rb-input-group" style="margin-bottom:11px;">
+        <label>Business Name</label>
+        <input type="text" id="owBiz" class="rb-input" value="{{ owner_account.business_name }}" required />
+      </div>
+      <div class="rb-input-group" style="margin-bottom:11px;">
+        <label>Owner Receiving UPI ID</label>
+        <input type="text" id="owUpi" class="rb-input" value="{{ owner_account.upi_id }}" required />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div class="rb-input-group">
+          <label>Bank Account Number</label>
+          <input type="text" id="owAcc" class="rb-input" value="{{ owner_account.bank_account_number }}" required />
+        </div>
+        <div class="rb-input-group">
+          <label>IFSC Code</label>
+          <input type="text" id="owIfsc" class="rb-input" value="{{ owner_account.ifsc_code }}" required />
+        </div>
+      </div>
+      <input type="hidden" id="owAccName" value="{{ owner_account.bank_account_name }}" />
+      <button type="submit" class="rb-btn rb-btn-primary" style="width:100%;padding:12px;">Save Owner Account Details</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function saveOwnerAccount(e) {
+    e.preventDefault();
+    const res = await fetch('/owner-admin/update-account/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({
+        owner_name: document.getElementById('owName').value,
+        business_name: document.getElementById('owBiz').value,
+        upi_id: document.getElementById('owUpi').value,
+        bank_account_name: document.getElementById('owAccName').value,
+        bank_account_number: document.getElementById('owAcc').value,
+        ifsc_code: document.getElementById('owIfsc').value,
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok) { showToast(data.error || 'Could not update'); return; }
+    showToast(data.message);
+    setTimeout(() => window.location.reload(), 650);
+  }
+</script>
+{% endblock %}

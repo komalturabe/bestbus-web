@@ -1,0 +1,127 @@
+{% extends "booking/base.html" %}
+{% block title %}Manage Booking — Cancel, Reschedule or Print Ticket | BestBus{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:32px 20px 64px;">
+  <h1 style="margin:0 0 6px;font-size:26px;font-weight:800;">Manage Your Booking</h1>
+  <p style="margin:0 0 24px;color:var(--rb-muted);font-size:14.5px;">Look up your ticket by PNR to print e-ticket,
+    reschedule travel date, or cancel for an instant refund.</p>
+
+  <!-- PNR Search Box -->
+  <div class="rb-card">
+    <form method="get" action="{% url 'manage_booking' %}"
+      style="display:grid;grid-template-columns:1.2fr 1.2fr auto;gap:14px;align-items:end;">
+      <div class="rb-input-group">
+        <label>Ticket Number / PNR *</label>
+        <input type="text" name="pnr" class="rb-input" value="{{ pnr_query }}" placeholder="e.g. BB4829104"
+          style="text-transform:uppercase;font-weight:700;" required />
+      </div>
+      <div class="rb-input-group">
+        <label>Mobile Number or Email (Optional)</label>
+        <input type="text" name="phone" class="rb-input" value="{{ phone_query }}"
+          placeholder="Phone or email used during booking" />
+      </div>
+      <button type="submit" class="rb-btn rb-btn-primary" style="height:43px;padding:0 26px;">Retrieve Ticket</button>
+    </form>
+
+    {% if search_error %}
+    <div style="margin-top:14px;color:#dc2626;font-size:13.5px;font-weight:700;">{{ search_error }}</div>
+    {% endif %}
+  </div>
+
+  {% if found_booking %}
+  <div class="rb-card" style="border-color:var(--rb-red);">
+    <div
+      style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+      <div>
+        <span class="rb-status-badge {{ found_booking.status }}">{{ found_booking.status }}</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;">{{ found_booking.bus.source.name }} → {{
+          found_booking.bus.destination.name }} ({{ found_booking.pnr }})</h2>
+        <div style="font-size:13.5px;color:var(--rb-muted);">{{ found_booking.bus.operator.name }} · {{ found_booking.travel_date|date:"D, d M Y" }} · {{ found_booking.boarding_time }}</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{% url 'ticket_detail' found_booking.pnr %}" class="rb-btn rb-btn-primary">View / Print E-Ticket</a>
+        {% if found_booking.status == 'CONFIRMED' %}
+        <button type="button" class="rb-btn rb-btn-outline"
+          onclick="rescheduleTicket('{{ found_booking.pnr }}')">Reschedule Date</button>
+        <button type="button" class="rb-btn" style="background:#fee2e2;color:#b91c1c;"
+          onclick="cancelTicket('{{ found_booking.pnr }}')">Cancel Ticket</button>
+        {% endif %}
+      </div>
+    </div>
+    <div style="font-size:13.5px;color:var(--rb-slate);">
+      Seats: <strong>{% for s in found_booking.seats.all %}{{ s.seat_code }} ({{ s.passenger_name }}){% if not forloop.last %}, {% endif %}{% endfor %}</strong> · Total Paid: <strong>₹{{ found_booking.total_amount }}</strong>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recent Bookings Table -->
+  <div class="rb-card">
+    <h3 class="rb-card-title">Your Recent Bookings</h3>
+    {% if recent_bookings %}
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      {% for b in recent_bookings %}
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:16px;border:1px solid #eaecf0;border-radius:14px;background:#fafbfd;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong style="font-size:15px;color:var(--rb-red);">{{ b.pnr }}</strong>
+            <span class="rb-status-badge {{ b.status }}">{{ b.status }}</span>
+            <span style="font-size:12.5px;color:var(--rb-muted);">{{ b.travel_date|date:"d M Y" }}</span>
+          </div>
+          <div style="font-size:15.5px;font-weight:800;">{{ b.bus.source.name }} → {{ b.bus.destination.name }}</div>
+          <div style="font-size:12.5px;color:var(--rb-muted);">
+            {{ b.bus.operator.name }} · Seats: {% for s in b.seats.all %}{{ s.seat_code }}{% if not forloop.last %}, {% endif %}{% endfor %} · Paid ₹{{ b.total_amount }}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="{% url 'ticket_detail' b.pnr %}" class="rb-btn rb-btn-outline rb-btn-sm">View E-Ticket</a>
+          {% if b.status == 'CONFIRMED' %}
+          <button type="button" class="rb-btn rb-btn-outline rb-btn-sm"
+            onclick="rescheduleTicket('{{ b.pnr }}')">Reschedule</button>
+          <button type="button" class="rb-btn rb-btn-sm" style="background:#fee2e2;color:#b91c1c;"
+            onclick="cancelTicket('{{ b.pnr }}')">Cancel</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:28px 10px;color:var(--rb-muted);">
+      No bookings found yet. <a href="{% url 'home' %}" style="color:var(--rb-red);font-weight:700;">Book your first bus
+        ticket now →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function cancelTicket(pnr) {
+    if (!confirm('Cancel ticket ' + pnr + ' and release your seats?')) return;
+    const res = await fetch('/api/bookings/' + pnr + '/cancel/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    });
+    const data = await res.json();
+    if (!data.ok) { showToast(data.error || 'Cancellation failed'); return; }
+    showToast(data.message);
+    setTimeout(() => window.location.reload(), 900);
+  }
+
+  async function rescheduleTicket(pnr) {
+    const newDate = prompt('Enter new travel date (YYYY-MM-DD):', '{{ today }}');
+    if (!newDate) return;
+    const res = await fetch('/api/bookings/' + pnr + '/reschedule/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ new_date: newDate }),
+    });
+    const data = await res.json();
+    if (!data.ok) { showToast(data.error || 'Could not reschedule'); return; }
+    showToast(data.message);
+    setTimeout(() => window.location.reload(), 900);
+  }
+</script>
+{% endblock %}

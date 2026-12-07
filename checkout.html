@@ -1,0 +1,361 @@
+{% extends "booking/base.html" %}
+{% block title %}Passenger Details & Checkout | BestBus{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="padding:20px 0 0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+    <div>
+      <a href="{% url 'search_buses' %}?from={{ bus.source.name }}&to={{ bus.destination.name }}&date={{ travel_date }}" style="font-size:13px;font-weight:700;color:var(--rb-red);">← Back to Bus List</a>
+      <h1 style="margin:6px 0 0;font-size:24px;font-weight:800;">Complete Your Booking</h1>
+    </div>
+    <span style="background:#dcfce7;color:#166534;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;">🔒 100% Safe & Instant PNR Confirmation</span>
+  </div>
+
+  <div class="rb-checkout-grid">
+    <!-- LEFT COLUMN: PASSENGER & PAYMENT FORMS -->
+    <div>
+      <!-- Journey Summary Banner -->
+      <div class="rb-card" style="background:linear-gradient(135deg,#fff,#f0fdf4);border-color:#bbf7d0;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:18px;font-weight:800;">{{ bus.operator.name }}</div>
+            <div style="font-size:13px;color:var(--rb-muted);margin-top:2px;">{{ bus.bus_name }} · {{ bus.bus_number }}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px;font-weight:800;color:var(--rb-red);">{{ travel_date_display }}</div>
+            <div style="font-size:12.5px;color:var(--rb-muted);">Duration: {{ bus.duration_formatted }}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px dashed #bbf7d0;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Boarding</div>
+            <div style="font-size:16px;font-weight:800;">{{ boarding_time }} · {{ bus.source.name }}</div>
+            <div style="font-size:12.5px;color:var(--rb-slate);">{{ boarding }}</div>
+          </div>
+          <div style="font-size:20px;color:var(--rb-red);font-weight:800;">→</div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Dropping</div>
+            <div style="font-size:16px;font-weight:800;">{{ dropping_time }} · {{ bus.destination.name }}</div>
+            <div style="font-size:12.5px;color:var(--rb-slate);">{{ dropping }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passenger Information -->
+      <div class="rb-card">
+        <h2 class="rb-card-title">
+          <span style="background:var(--rb-red);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;">1</span>
+          Passenger Details
+        </h2>
+
+        <div id="passengersFormList" style="display:flex;flex-direction:column;gap:16px;">
+          {% for s in selected_seats %}
+          <div class="passenger-row" data-seat="{{ s.code }}" style="padding:16px;border-radius:12px;border:1px solid #e7e9f0;background:#fafbfd;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong style="font-size:14px;">Passenger {{ forloop.counter }} · Seat <span style="color:var(--rb-red);">{{ s.code }}</span> ({{ s.deck }} Deck, {{ s.type|title }})</strong>
+              <span style="font-size:13px;font-weight:700;color:var(--rb-slate);">₹{{ s.fare }}</span>
+            </div>
+            <div class="rb-form-grid">
+              <div class="rb-input-group">
+                <label>Full Name *</label>
+                <input type="text" class="rb-input p-name" placeholder="Enter passenger name" value="{% if forloop.first and request.user.is_authenticated %}{{ request.user.first_name }}{% endif %}" required />
+              </div>
+              <div class="rb-input-group">
+                <label>Age *</label>
+                <input type="number" class="rb-input p-age" min="2" max="99" placeholder="Age" value="26" required />
+              </div>
+              <div class="rb-input-group">
+                <label>Gender *</label>
+                <div class="rb-gender-pills">
+                  <button type="button" class="rb-gender-btn {% if not s.ladies_only %}active{% endif %}" onclick="selectGender(this, 'Male')">Male</button>
+                  <button type="button" class="rb-gender-btn {% if s.ladies_only %}active{% endif %}" onclick="selectGender(this, 'Female')">Female</button>
+                </div>
+                <input type="hidden" class="p-gender" value="{% if s.ladies_only %}Female{% else %}Male{% endif %}" />
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Contact Details -->
+      <div class="rb-card">
+        <h2 class="rb-card-title">
+          <span style="background:var(--rb-red);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;">2</span>
+          Contact Details (Your E-Ticket will be sent here)
+        </h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="rb-input-group">
+            <label>Email ID *</label>
+            <input type="email" id="contactEmail" class="rb-input" placeholder="you@example.com" value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}" required />
+          </div>
+          <div class="rb-input-group">
+            <label>Mobile Number (+91) *</label>
+            <input type="tel" id="contactPhone" class="rb-input" placeholder="9876543210" maxlength="15" required />
+          </div>
+        </div>
+        <label class="rb-checkbox-row" style="margin-top:12px;">
+          <input type="checkbox" id="whatsappUpdates" checked />
+          <span>Send live bus tracking link & mTicket on WhatsApp</span>
+        </label>
+      </div>
+
+      <!-- Optional Protection Add-ons -->
+      <div class="rb-card">
+        <h2 class="rb-card-title">
+          <span style="background:var(--rb-red);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;">3</span>
+          BestBus Assurance & Travel Protection
+        </h2>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid #e5e7eb;border-radius:12px;cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="checkbox" id="addonFreeCancel" style="width:18px;height:18px;accent-color:var(--rb-red);" onchange="recalcFare()" />
+              <div>
+                <div style="font-weight:700;font-size:14px;">Free Cancellation Assurance</div>
+                <div style="font-size:12px;color:var(--rb-muted);">Get 100% instant refund if plans change before departure</div>
+              </div>
+            </div>
+            <strong style="color:var(--rb-green-dark);">+₹49 / seat</strong>
+          </label>
+
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid #e5e7eb;border-radius:12px;cursor:pointer;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="checkbox" id="addonInsurance" style="width:18px;height:18px;accent-color:var(--rb-red);" onchange="recalcFare()" />
+              <div>
+                <div style="font-weight:700;font-size:14px;">BestBus Trip Insurance (₹5 Lakh Cover)</div>
+                <div style="font-size:12px;color:var(--rb-muted);">Covers baggage loss, trip delay & medical emergencies</div>
+              </div>
+            </div>
+            <strong style="color:var(--rb-green-dark);">+₹15 / seat</strong>
+          </label>
+        </div>
+      </div>
+
+      <!-- Payment Section -->
+      <div class="rb-card">
+        <h2 class="rb-card-title">
+          <span style="background:var(--rb-red);color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;">4</span>
+          Choose Payment Method
+        </h2>
+        <div class="rb-payment-tabs">
+          <button type="button" class="rb-pay-tab active" onclick="selectPayment('UPI', this)">UPI / QR</button>
+          <button type="button" class="rb-pay-tab" onclick="selectPayment('Card', this)">Credit / Debit</button>
+          <button type="button" class="rb-pay-tab" onclick="selectPayment('NetBanking', this)">Net Banking</button>
+          <button type="button" class="rb-pay-tab" onclick="selectPayment('Wallet', this)">Wallets</button>
+        </div>
+        <div id="payMethodFields" style="padding:14px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13.5px;">
+          <div class="rb-input-group">
+            <label>Enter Your UPI ID (Google Pay / PhonePe / Paytm)</label>
+            <input type="text" id="paymentRefInput" class="rb-input" value="traveller@upi" placeholder="yourname@okaxis" />
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:#166534;font-weight:600;">
+            ✓ Payment is securely received & stored directly in the <strong>BestBus Owner</strong> account.
+          </div>
+        </div>
+        <div id="checkoutError" style="color:#dc2626;font-size:13px;font-weight:700;margin-top:12px;display:none;"></div>
+        <button type="button" id="confirmBookingBtn" class="rb-btn rb-btn-primary" style="width:100%;padding:15px;font-size:16px;margin-top:16px;" onclick="confirmBooking()">
+          PAY ₹<span id="payBtnAmount">{{ grand_total }}</span> & CONFIRM TICKET
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: FARE SUMMARY & PROMO CODES -->
+    <aside style="position:sticky;top:94px;">
+      <div class="rb-card">
+        <h3 class="rb-card-title">Apply Offer / Coupon</h3>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="promoInput" class="rb-input" placeholder="Enter coupon (e.g. FIRST)" style="flex:1;text-transform:uppercase;font-weight:700;" />
+          <button type="button" class="rb-btn rb-btn-primary" onclick="applyPromo()">Apply</button>
+        </div>
+        <div id="promoMsg" style="font-size:12.5px;font-weight:700;margin-top:8px;"></div>
+
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:11.5px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Available Coupons</div>
+          {% for o in offers|slice:":4" %}
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:10px;border:1px dashed #86efac;background:#f0fdf4;font-size:12px;">
+            <div>
+              <strong style="color:var(--rb-red);">{{ o.code }}</strong>
+              <div style="color:var(--rb-muted);font-size:11.5px;">{{ o.title }}</div>
+            </div>
+            <button type="button" class="rb-btn rb-btn-outline rb-btn-sm" onclick="document.getElementById('promoInput').value='{{ o.code }}'; applyPromo();">Use</button>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="rb-card">
+        <h3 class="rb-card-title">Fare Breakdown</h3>
+        <div class="rb-fare-row">
+          <span>Seat Fare ({{ selected_seats|length }} seat{{ selected_seats|length|pluralize }})</span>
+          <strong>₹<span id="fareBase">{{ base_total }}</span></strong>
+        </div>
+        <div class="rb-fare-row">
+          <span>GST & Service Tax (5%)</span>
+          <strong>₹<span id="fareGst">{{ gst_amount }}</span></strong>
+        </div>
+        <div class="rb-fare-row" id="fareAddonRow" style="display:none;">
+          <span>Protection Add-ons</span>
+          <strong>₹<span id="fareAddons">0</span></strong>
+        </div>
+        <div class="rb-fare-row" id="fareDiscountRow" style="display:none;color:var(--rb-green-dark);">
+          <span>Coupon Discount (<span id="appliedPromoBadge"></span>)</span>
+          <strong>-₹<span id="fareDiscount">0</span></strong>
+        </div>
+        <div class="rb-fare-row rb-fare-total">
+          <span>Total Payable</span>
+          <span style="color:var(--rb-red);">₹<span id="fareGrand">{{ grand_total }}</span></span>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--rb-muted);line-height:1.5;">
+          Selected Seats: <strong>{% for s in selected_seats %}{{ s.code }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const CHECKOUT_DATA = {
+    busId: {{ bus.id }},
+    travelDate: "{{ travel_date }}",
+    boarding: "{{ boarding|escapejs }}",
+    boardingTime: "{{ boarding_time|escapejs }}",
+    dropping: "{{ dropping|escapejs }}",
+    droppingTime: "{{ dropping_time|escapejs }}",
+    seatCount: {{ selected_seats|length }},
+    baseAmount: {{ base_total }},
+    gstAmount: {{ gst_amount }},
+    discountAmount: 0,
+    promoCode: '',
+    paymentMethod: 'UPI',
+  };
+
+  function selectGender(btn, val) {
+    const parent = btn.closest('.rb-input-group');
+    parent.querySelectorAll('.rb-gender-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    parent.querySelector('.p-gender').value = val;
+  }
+
+  function selectPayment(method, btn) {
+    CHECKOUT_DATA.paymentMethod = method;
+    document.querySelectorAll('.rb-pay-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const box = document.getElementById('payMethodFields');
+    const footerNote = `<div style="margin-top:8px;font-size:12px;color:#166534;font-weight:600;">✓ Payment is securely received & stored directly in the <strong>BestBus Owner</strong> account.</div>`;
+    if (method === 'UPI') {
+      box.innerHTML = `<div class="rb-input-group"><label>Enter Your UPI ID (GPay / PhonePe / Paytm)</label><input type="text" id="paymentRefInput" class="rb-input" value="traveller@upi" /></div>${footerNote}`;
+    } else if (method === 'Card') {
+      box.innerHTML = `<div style="display:grid;grid-template-columns:1.5fr 1fr 0.7fr;gap:10px;"><div class="rb-input-group"><label>Card Number</label><input type="text" id="paymentRefInput" class="rb-input" value="4242 •••• •••• 4242" /></div><div class="rb-input-group"><label>Expiry</label><input type="text" class="rb-input" value="08/29" /></div><div class="rb-input-group"><label>CVV</label><input type="password" class="rb-input" value="123" /></div></div>${footerNote}`;
+    } else if (method === 'NetBanking') {
+      box.innerHTML = `<div class="rb-input-group"><label>Select Bank</label><select id="paymentRefInput" class="rb-input"><option>HDFC Bank</option><option>ICICI Bank</option><option>State Bank of India</option><option>Axis Bank</option></select></div>${footerNote}`;
+    } else {
+      box.innerHTML = `<div class="rb-input-group"><label>Select Wallet</label><select id="paymentRefInput" class="rb-input"><option>Amazon Pay</option><option>Paytm Wallet</option><option>PhonePe Wallet</option></select></div>${footerNote}`;
+    }
+  }
+
+  function recalcFare() {
+    const freeCancel = document.getElementById('addonFreeCancel').checked ? 49 * CHECKOUT_DATA.seatCount : 0;
+    const insurance = document.getElementById('addonInsurance').checked ? 15 * CHECKOUT_DATA.seatCount : 0;
+    const addons = freeCancel + insurance;
+
+    document.getElementById('fareAddons').textContent = addons;
+    document.getElementById('fareAddonRow').style.display = addons > 0 ? 'flex' : 'none';
+
+    document.getElementById('fareDiscount').textContent = CHECKOUT_DATA.discountAmount;
+    document.getElementById('fareDiscountRow').style.display = CHECKOUT_DATA.discountAmount > 0 ? 'flex' : 'none';
+    document.getElementById('appliedPromoBadge').textContent = CHECKOUT_DATA.promoCode;
+
+    const grand = Math.max(0, CHECKOUT_DATA.baseAmount + CHECKOUT_DATA.gstAmount + addons - CHECKOUT_DATA.discountAmount);
+    document.getElementById('fareGrand').textContent = grand;
+    document.getElementById('payBtnAmount').textContent = grand;
+  }
+
+  async function applyPromo() {
+    const code = document.getElementById('promoInput').value.trim().toUpperCase();
+    const msgEl = document.getElementById('promoMsg');
+    if (!code) return;
+    const res = await fetch('/api/promo/validate/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ code, amount: CHECKOUT_DATA.baseAmount }),
+    });
+    const data = await res.json();
+    if (data.valid) {
+      CHECKOUT_DATA.promoCode = data.code;
+      CHECKOUT_DATA.discountAmount = data.discount;
+      msgEl.style.color = '#15803d';
+      msgEl.textContent = data.message;
+      showToast('Coupon ' + data.code + ' applied!');
+    } else {
+      CHECKOUT_DATA.promoCode = '';
+      CHECKOUT_DATA.discountAmount = 0;
+      msgEl.style.color = '#dc2626';
+      msgEl.textContent = data.message;
+    }
+    recalcFare();
+  }
+
+  async function confirmBooking() {
+    const errEl = document.getElementById('checkoutError');
+    errEl.style.display = 'none';
+
+    const passengers = [];
+    let invalid = false;
+    document.querySelectorAll('.passenger-row').forEach(row => {
+      const name = row.querySelector('.p-name').value.trim();
+      const age = parseInt(row.querySelector('.p-age').value, 10);
+      const gender = row.querySelector('.p-gender').value;
+      if (!name || !age || age < 1) invalid = true;
+      passengers.push({ seat_code: row.dataset.seat, name, age, gender });
+    });
+
+    const email = document.getElementById('contactEmail').value.trim();
+    const phone = document.getElementById('contactPhone').value.trim();
+    if (invalid || !email || !phone) {
+      errEl.textContent = 'Please complete all passenger names, ages, email, and mobile number.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    const btn = document.getElementById('confirmBookingBtn');
+    btn.disabled = true;
+    btn.textContent = 'Processing Payment & Generating PNR...';
+
+    const res = await fetch('/api/bookings/create/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({
+        bus_id: CHECKOUT_DATA.busId,
+        travel_date: CHECKOUT_DATA.travelDate,
+        boarding_point: CHECKOUT_DATA.boarding,
+        boarding_time: CHECKOUT_DATA.boardingTime,
+        dropping_point: CHECKOUT_DATA.dropping,
+        dropping_time: CHECKOUT_DATA.droppingTime,
+        passengers,
+        email,
+        phone,
+        whatsapp_updates: document.getElementById('whatsappUpdates').checked,
+        free_cancellation_addon: document.getElementById('addonFreeCancel').checked,
+        insurance_addon: document.getElementById('addonInsurance').checked,
+        promo_code: CHECKOUT_DATA.promoCode,
+        payment_method: CHECKOUT_DATA.paymentMethod,
+        payment_reference: (document.getElementById('paymentRefInput')?.value || CHECKOUT_DATA.paymentMethod).trim(),
+      }),
+    });
+
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = data.error || 'Could not complete booking.';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      recalcFare();
+      btn.innerHTML = 'PAY ₹<span id="payBtnAmount">' + document.getElementById('fareGrand').textContent + '</span> & CONFIRM TICKET';
+      return;
+    }
+
+    window.location.href = data.redirect_url;
+  }
+</script>
+{% endblock %}

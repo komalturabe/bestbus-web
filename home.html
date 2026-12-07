@@ -1,0 +1,394 @@
+{% extends "booking/base.html" %}
+{% block title %}BestBus — Book Bus Tickets Online | India's No. 1 Bus Booking Site{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="rb-hero">
+  <div class="rb-hero-bg-art" aria-hidden="true">
+    <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0b4f26"/>
+          <stop offset="52%" stop-color="#15803d"/>
+          <stop offset="100%" stop-color="#22c55e"/>
+        </linearGradient>
+        <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#064e3b" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#052e16" stop-opacity="0.72"/>
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="520" fill="url(#skyGrad)"/>
+      <!-- Sun glow -->
+      <circle cx="1180" cy="110" r="88" fill="#dcfce7" opacity="0.22"/>
+      <circle cx="1180" cy="110" r="46" fill="#ffffff" opacity="0.28"/>
+      <!-- Soft clouds -->
+      <ellipse cx="220" cy="95" rx="95" ry="22" fill="#ffffff" opacity="0.12"/>
+      <ellipse cx="940" cy="75" rx="120" ry="24" fill="#ffffff" opacity="0.1"/>
+      <!-- Distant mountains & skyline -->
+      <path d="M0 370 Q180 265 360 340 T760 320 T1160 355 T1440 285 L1440 520 L0 520 Z" fill="url(#hill1)"/>
+      <!-- Highway road -->
+      <path d="M0 430 L1440 395 L1440 520 L0 520 Z" fill="#0f291e" opacity="0.55"/>
+      <line x1="40" y1="458" x2="1400" y2="430" stroke="#ffffff" stroke-width="4" stroke-dasharray="32 24" opacity="0.55"/>
+      <!-- Illustrated Sleek Green & White Sleeper Bus -->
+      <g transform="translate(1070, 340) scale(0.95)" opacity="0.95">
+        <rect x="0" y="10" width="230" height="72" rx="14" fill="#ffffff"/>
+        <path d="M0 54 H230 V68 C230 76 224 82 216 82 H14 C6 82 0 76 0 68 Z" fill="#15803d"/>
+        <rect x="14" y="20" width="38" height="24" rx="4" fill="#1e293b"/>
+        <rect x="58" y="20" width="38" height="24" rx="4" fill="#1e293b"/>
+        <rect x="102" y="20" width="38" height="24" rx="4" fill="#1e293b"/>
+        <rect x="146" y="20" width="38" height="24" rx="4" fill="#1e293b"/>
+        <path d="M190 20 H218 C222 20 225 23 225 27 V44 H190 Z" fill="#334155"/>
+        <circle cx="52" cy="84" r="14" fill="#111827"/>
+        <circle cx="52" cy="84" r="6" fill="#cbd5e1"/>
+        <circle cx="182" cy="84" r="14" fill="#111827"/>
+        <circle cx="182" cy="84" r="6" fill="#cbd5e1"/>
+        <rect x="220" y="58" width="10" height="8" rx="3" fill="#fde047"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="container rb-hero-content">
+    <h1 class="rb-hero-title">BestBus — India's No. 1 Online Bus Ticket Booking Site</h1>
+    <p class="rb-hero-sub">Trusted by 36M+ travellers · Eco Green Fleet · Live Bus Tracking · Instant E-Ticket & Refunds</p>
+
+    <!-- SIGNATURE BESTBUS SEARCH BAR -->
+    <form class="rb-search-card" id="heroSearchForm" action="{% url 'search_buses' %}" method="get" autocomplete="off">
+      <!-- FROM -->
+      <div class="rb-field" onclick="document.getElementById('fromInput').focus()">
+        <span class="rb-field-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="13" rx="3"/>
+            <path d="M3 11h18M7 17v2M17 17v2"/>
+          </svg>
+        </span>
+        <div class="rb-field-body">
+          <span class="rb-field-label">From</span>
+          <input type="text" id="fromInput" name="from" class="rb-field-input" value="Bangalore" placeholder="Enter source city" required />
+        </div>
+        <div class="rb-autocomplete" id="fromAutocomplete"></div>
+      </div>
+
+      <!-- SWAP -->
+      <div class="rb-swap-wrap">
+        <button type="button" class="rb-swap-btn" id="swapBtn" title="Swap cities" aria-label="Swap source and destination">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M7 16l-4-4 4-4M17 8l4 4-4 4M3 12h18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- TO -->
+      <div class="rb-field" onclick="document.getElementById('toInput').focus()">
+        <span class="rb-field-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </span>
+        <div class="rb-field-body">
+          <span class="rb-field-label">To</span>
+          <input type="text" id="toInput" name="to" class="rb-field-input" value="Hyderabad" placeholder="Enter destination city" required />
+        </div>
+        <div class="rb-autocomplete" id="toAutocomplete"></div>
+      </div>
+
+      <!-- DATE -->
+      <div class="rb-field" style="border-right:none;">
+        <span class="rb-field-icon">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+        </span>
+        <div class="rb-field-body">
+          <span class="rb-field-label">Date of Journey</span>
+          <input type="date" id="dateInput" name="date" class="rb-field-input" value="{{ today }}" min="{{ today }}" required />
+          <div class="rb-date-quick">
+            <button type="button" class="rb-date-chip active" id="chipToday" onclick="setQuickDate('{{ today }}', this)">Today</button>
+            <button type="button" class="rb-date-chip" id="chipTomorrow" onclick="setQuickDate('{{ tomorrow }}', this)">Tomorrow</button>
+          </div>
+        </div>
+      </div>
+
+      <input type="hidden" name="women" id="womenHidden" value="0" />
+      <button type="submit" class="rb-search-submit">SEARCH BUSES</button>
+    </form>
+
+    <!-- Booking for Women + Popular Quick Pills -->
+    <div class="rb-women-bar">
+      <label class="rb-women-pill">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fdf2f8;color:#ec4899;font-weight:800;">♀</span>
+        <span>Booking for women</span>
+        <span class="rb-toggle-switch">
+          <input type="checkbox" id="womenToggle" onchange="document.getElementById('womenHidden').value = this.checked ? '1' : '0'" />
+          <span class="rb-toggle-slider"></span>
+        </span>
+      </label>
+
+      <div class="rb-quick-routes-pills">
+        <span style="color:rgba(255,255,255,0.85);font-size:12px;font-weight:700;">Trending:</span>
+        <a href="{% url 'search_buses' %}?from=Bangalore&to=Hyderabad&date={{ today }}" class="rb-quick-route-chip">Bangalore → Hyderabad</a>
+        <a href="{% url 'search_buses' %}?from=Mumbai&to=Pune&date={{ today }}" class="rb-quick-route-chip">Mumbai → Pune</a>
+        <a href="{% url 'search_buses' %}?from=Delhi&to=Jaipur&date={{ today }}" class="rb-quick-route-chip">Delhi → Jaipur</a>
+        <a href="{% url 'search_buses' %}?from=Bangalore&to=Goa&date={{ today }}" class="rb-quick-route-chip">Bangalore → Goa</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRENDING OFFERS -->
+<section class="rb-offers-section" id="offers">
+  <div class="container">
+    <div class="rb-offers-shell">
+      <div class="rb-section-head">
+        <div>
+          <h2 class="rb-section-title">TRENDING OFFERS</h2>
+          <p class="rb-section-subtitle">Apply these verified coupon codes at checkout for instant savings</p>
+        </div>
+        <a href="{% url 'search_buses' %}?from=Bangalore&to=Hyderabad&date={{ today }}" class="rb-pill-outline">Book Now</a>
+      </div>
+
+      <div class="rb-carousel">
+        {% for offer in offers %}
+        <div class="rb-offer-card" style="background: {{ offer.gradient }};">
+          <div>
+            <span class="rb-offer-badge">{{ offer.badge_text }}</span>
+            <h3 class="rb-offer-title">{{ offer.title }}</h3>
+            <div class="rb-offer-valid">Valid till {{ offer.valid_till }} · Min ₹{{ offer.min_amount }}</div>
+          </div>
+          <div class="rb-offer-footer">
+            <span class="rb-coupon-code">{{ offer.code }}</span>
+            <button type="button" class="rb-copy-btn" onclick="copyCoupon('{{ offer.code }}')">Copy Code</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GOVERNMENT BUSES (RTC) -->
+<section class="rb-section" id="rtcs">
+  <div class="container">
+    <div class="rb-section-head">
+      <div>
+        <h2 class="rb-section-title">GOVERNMENT BUSES</h2>
+        <p class="rb-section-subtitle">Official state transport booking partner across India — click any RTC to view buses</p>
+      </div>
+    </div>
+
+    <div class="rb-carousel">
+      {% for item in rtc_cards %}
+      <a href="{% url 'search_buses' %}?from={{ item.default_from }}&to={{ item.default_to }}&date={{ today }}&rtc={{ item.operator.rtc_code }}" class="rb-rtc-card">
+        <div class="rb-rtc-top">
+          <div class="rb-rtc-emblem" style="background: {{ item.operator.accent_color }};">
+            {{ item.operator.rtc_code }}
+          </div>
+          <div>
+            <div class="rb-rtc-name">
+              {{ item.operator.name }}
+              <span class="rb-rating-pill {% if item.operator.rating < 4.0 %}mid{% endif %}">★ {{ item.operator.rating }}</span>
+            </div>
+            <div class="rb-rtc-full">{{ item.operator.rtc_full_name }}</div>
+          </div>
+        </div>
+        <div class="rb-rtc-body">
+          {{ item.operator.services_label }}
+        </div>
+        <div class="rb-rtc-partner">
+          <span>{{ item.operator.description }}</span>
+          <span style="color:var(--rb-red);font-weight:800;">→</span>
+        </div>
+        <div class="rb-rtc-footer">Use code SUPERHIT to save up to ₹300</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- PRIMO TOP RATED SHOWCASE -->
+<section class="rb-section" id="primo">
+  <div class="container">
+    <div class="rb-primo-banner">
+      <div>
+        <span class="rb-primo-tag">★ BestBus Primo</span>
+        <h2 style="margin:14px 0 10px; font-size:30px; font-weight:800; line-height:1.2;">Rising Stars of Bus Travel</h2>
+        <p style="margin:0 0 20px; font-size:14.5px; color:rgba(255,255,255,0.88); line-height:1.6;">
+          BestBus Primo coaches are handpicked top-rated buses (4.5★+) offering unmatched punctuality, spotless interiors, and courteous crew.
+        </p>
+        <a href="{% url 'search_buses' %}?from=Bangalore&to=Hyderabad&date={{ today }}" class="rb-btn" style="background:#ffffff;color:#064e3b;">Explore Primo Buses →</a>
+      </div>
+
+      <div class="rb-primo-features">
+        <div class="rb-primo-card">
+          <div style="font-size:24px;">⏱</div>
+          <h4>On Time</h4>
+          <p>Punctual arrivals & departures tracked live via GPS across every stop.</p>
+        </div>
+        <div class="rb-primo-card">
+          <div style="font-size:24px;">🛡</div>
+          <h4>Friendly Staff</h4>
+          <p>Background-verified captains & attentive crew trained for passenger safety.</p>
+        </div>
+        <div class="rb-primo-card">
+          <div style="font-size:24px;">★</div>
+          <h4>Top Rated</h4>
+          <p>Consistently rated 4.5+ stars by thousands of verified BestBus travellers.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- POPULAR BUS ROUTES -->
+<section class="rb-section">
+  <div class="container">
+    <div class="rb-section-head">
+      <div>
+        <h2 class="rb-section-title">Popular Bus Routes</h2>
+        <p class="rb-section-subtitle">Book instant AC Sleeper, Volvo, and Electric coaches on India's busiest corridors</p>
+      </div>
+    </div>
+
+    <div class="rb-routes-grid">
+      {% for r in popular_routes %}
+      <a href="{% url 'search_buses' %}?from={{ r.source }}&to={{ r.destination }}&date={{ today }}" class="rb-route-card">
+        <div class="rb-route-cities">{{ r.source }} → {{ r.destination }}</div>
+        <div class="rb-route-meta">
+          <span>Avg {{ r.duration }}</span>
+          <span class="rb-route-price">From ₹{{ r.price }}</span>
+        </div>
+        <span style="font-size:12px;color:var(--rb-green-dark);font-weight:700;">8+ buses daily · Live tracking</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<section class="rb-section">
+  <div class="container">
+    <div class="rb-stats-strip">
+      <div>
+        <div class="rb-stat-num">36M+</div>
+        <div class="rb-stat-lbl">Happy Customers Globally</div>
+      </div>
+      <div>
+        <div class="rb-stat-num">3,500+</div>
+        <div class="rb-stat-lbl">Verified Bus Operators</div>
+      </div>
+      <div>
+        <div class="rb-stat-num">220K+</div>
+        <div class="rb-stat-lbl">Daily Bus Routes</div>
+      </div>
+      <div>
+        <div class="rb-stat-num">4.7 ★</div>
+        <div class="rb-stat-lbl">Average App & Booking Rating</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ ACCORDION -->
+<section class="rb-section" id="faq">
+  <div class="container">
+    <div class="rb-section-head">
+      <div>
+        <h2 class="rb-section-title">FAQs related to Bus Tickets Booking</h2>
+        <p class="rb-section-subtitle">Everything you need to know about tickets, cancellations, and women-friendly seating</p>
+      </div>
+    </div>
+
+    <div class="rb-faq-list">
+      {% for q, a in faqs %}
+      <div class="rb-faq-item {% if forloop.first %}open{% endif %}">
+        <button type="button" class="rb-faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>{{ q }}</span>
+          <span class="rb-faq-plus">+</span>
+        </button>
+        <div class="rb-faq-a">{{ a }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const ALL_CITIES = {{ cities_json|safe }};
+
+  function setupAutocomplete(inputId, boxId) {
+    const input = document.getElementById(inputId);
+    const box = document.getElementById(boxId);
+
+    function renderList(filterText) {
+      const q = (filterText || '').trim().toLowerCase();
+      const matches = ALL_CITIES.filter(c =>
+        !q || c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+      ).slice(0, 10);
+
+      if (!matches.length) {
+        box.innerHTML = '<div class="rb-ac-header">No matching Indian city found</div>';
+      } else {
+        box.innerHTML = '<div class="rb-ac-header">' + (q ? 'Matching Cities' : 'Popular Cities') + '</div>' +
+          matches.map(c => `
+            <div class="rb-ac-item" data-city="${c.name}">
+              <div>
+                <div class="rb-ac-city">${c.name}</div>
+                <div class="rb-ac-state">${c.state}</div>
+              </div>
+              <span class="rb-ac-code">${c.code}</span>
+            </div>
+          `).join('');
+        box.querySelectorAll('.rb-ac-item').forEach(el => {
+          el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            input.value = el.dataset.city;
+            box.classList.remove('open');
+          });
+        });
+      }
+      box.classList.add('open');
+    }
+
+    input.addEventListener('focus', () => renderList(input.value === 'Bangalore' || input.value === 'Hyderabad' ? '' : input.value));
+    input.addEventListener('input', () => renderList(input.value));
+    input.addEventListener('blur', () => setTimeout(() => box.classList.remove('open'), 150));
+  }
+
+  setupAutocomplete('fromInput', 'fromAutocomplete');
+  setupAutocomplete('toInput', 'toAutocomplete');
+
+  document.getElementById('swapBtn').addEventListener('click', function () {
+    this.classList.toggle('rotated');
+    const f = document.getElementById('fromInput');
+    const t = document.getElementById('toInput');
+    const tmp = f.value;
+    f.value = t.value;
+    t.value = tmp;
+  });
+
+  function setQuickDate(iso, btn) {
+    document.getElementById('dateInput').value = iso;
+    document.querySelectorAll('.rb-date-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  document.getElementById('heroSearchForm').addEventListener('submit', function (e) {
+    const f = document.getElementById('fromInput').value.trim().toLowerCase();
+    const t = document.getElementById('toInput').value.trim().toLowerCase();
+    if (f && t && f === t) {
+      e.preventDefault();
+      showToast('Source and destination cities cannot be the same!');
+    }
+  });
+
+  function copyCoupon(code) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    showToast('Coupon code "' + code + '" copied! Apply it at checkout.');
+  }
+</script>
+{% endblock %}

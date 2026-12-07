@@ -1,0 +1,48 @@
+{% extends "booking/base.html" %}
+{% block title %}BestRail — IRCTC Authorized Train Ticket Booking | BestBus{% endblock %}
+
+{% block content %}
+<section style="background:linear-gradient(125deg,#064e3b,#15803d);color:#fff;padding:42px 0 54px;">
+  <div class="container">
+    <span style="background:rgba(255,255,255,0.18);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;">IRCTC Authorised Partner · ₹0 Payment Gateway Fee on UPI</span>
+    <h1 style="margin:12px 0 6px;font-size:32px;font-weight:800;">BestRail Train Ticket Booking</h1>
+    <p style="margin:0;opacity:0.88;">Live seat availability, Free Cancellation & Instant PNR Confirmation</p>
+  </div>
+</section>
+
+<div class="container" style="margin-top:-26px;padding-bottom:60px;">
+  <div class="rb-card" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;">
+    <div class="rb-input-group"><label>From Station</label><input type="text" id="railFrom" class="rb-input" value="Bangalore (SBC)" /></div>
+    <div class="rb-input-group"><label>To Station</label><input type="text" id="railTo" class="rb-input" value="Hyderabad (KCG)" /></div>
+    <div class="rb-input-group"><label>Journey Date</label><input type="date" class="rb-input" value="{{ today }}" /></div>
+    <button type="button" class="rb-btn rb-btn-primary" style="height:43px;" onclick="showToast('Showing live IRCTC trains below!')">Search Trains</button>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    {% for t in trains %}
+    <div class="rb-card" style="margin-bottom:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:14px;">
+        <div>
+          <span style="background:#eff6ff;color:#1d4ed8;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:800;">{{ t.number }}</span>
+          <strong style="font-size:17px;margin-left:8px;">{{ t.name }}</strong>
+          <div style="font-size:13px;color:var(--rb-muted);margin-top:4px;">{{ t.from }} → {{ t.to }}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <strong style="font-size:18px;">{{ t.dep }}</strong>
+          <span style="font-size:12px;color:var(--rb-muted);">{{ t.dur }}</span>
+          <strong style="font-size:18px;">{{ t.arr }}</strong>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        {% for cls, price, status in t.classes %}
+        <button type="button" onclick="showToast('Selected {{ t.name }} ({{ cls }}) — ₹{{ price }}. Switch to Bus Tickets for instant full checkout!')" style="border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:10px 16px;cursor:pointer;text-align:left;min-width:130px;">
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;"><span>{{ cls }}</span><span>₹{{ price }}</span></div>
+          <div style="font-size:12px;font-weight:700;color:#15803d;margin-top:3px;">{{ status }}</div>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "booking/base.html" %}
+{% block title %}E-Ticket {{ booking.pnr }} | BestBus{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="rb-ticket-shell">
+    <div class="rb-ticket-header">
+      <div>
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:0.9;">BestBus Confirmed mTicket / E-Ticket</div>
+        <h1 style="margin:6px 0 2px;font-size:26px;font-weight:800;">{{ booking.bus.source.name }} → {{ booking.bus.destination.name }}</h1>
+        <div style="font-size:14px;opacity:0.94;">{{ booking.travel_date|date:"D, d M Y" }} · {{ booking.bus.operator.name }}</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="rb-status-badge {{ booking.status }}">{{ booking.status }}</span>
+        <div style="margin-top:8px;font-size:12px;opacity:0.88;">PNR / TICKET NO</div>
+        <div style="font-size:24px;font-weight:800;letter-spacing:1.2px;">{{ booking.pnr }}</div>
+      </div>
+    </div>
+
+    <div class="rb-ticket-body">
+      {% if booking.status == 'CANCELLED' %}
+      <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:14px 16px;border-radius:12px;margin-bottom:20px;font-size:14px;font-weight:600;">
+        This ticket has been cancelled. Refund of <strong>₹{{ booking.refund_amount }}</strong> has been initiated to your {{ booking.payment_method }} account, and your seats have been released.
+      </div>
+      {% endif %}
+
+      <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:18px;align-items:center;padding-bottom:20px;border-bottom:1px dashed #dce0ea;">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Boarding Point</div>
+          <div style="font-size:20px;font-weight:800;margin:2px 0;">{{ booking.boarding_time }}</div>
+          <div style="font-size:14px;font-weight:700;">{{ booking.boarding_point }}</div>
+          <div style="font-size:12.5px;color:var(--rb-muted);">{{ booking.bus.source.name }}</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:12px;font-weight:700;color:var(--rb-muted);">{{ booking.bus.duration_formatted }}</div>
+          <div style="font-size:20px;color:var(--rb-red);">────▶</div>
+        </div>
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--rb-muted);text-transform:uppercase;">Dropping Point</div>
+          <div style="font-size:20px;font-weight:800;margin:2px 0;">{{ booking.dropping_time }}</div>
+          <div style="font-size:14px;font-weight:700;">{{ booking.dropping_point }}</div>
+          <div style="font-size:12.5px;color:var(--rb-muted);">{{ booking.bus.destination.name }}</div>
+        </div>
+        <!-- Clean SVG QR code emblem -->
+        <div style="text-align:center;padding:8px;border:1px solid #e5e7eb;border-radius:12px;">
+          <svg width="76" height="76" viewBox="0 0 76 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="76" height="76" fill="#fff"/>
+            <rect x="4" y="4" width="22" height="22" stroke="#1d1d1d" stroke-width="4"/><rect x="10" y="10" width="10" height="10" fill="#1d1d1d"/>
+            <rect x="50" y="4" width="22" height="22" stroke="#1d1d1d" stroke-width="4"/><rect x="56" y="10" width="10" height="10" fill="#1d1d1d"/>
+            <rect x="4" y="50" width="22" height="22" stroke="#1d1d1d" stroke-width="4"/><rect x="10" y="56" width="10" height="10" fill="#1d1d1d"/>
+            <rect x="32" y="8" width="6" height="6" fill="#1d1d1d"/><rect x="38" y="16" width="6" height="6" fill="#1d1d1d"/>
+            <rect x="32" y="32" width="12" height="12" fill="#15803d"/><rect x="50" y="34" width="6" height="10" fill="#1d1d1d"/>
+            <rect x="62" y="36" width="8" height="8" fill="#1d1d1d"/><rect x="34" y="52" width="8" height="8" fill="#1d1d1d"/>
+            <rect x="48" y="50" width="10" height="10" fill="#1d1d1d"/><rect x="62" y="58" width="10" height="12" fill="#1d1d1d"/>
+          </svg>
+          <div style="font-size:10px;font-weight:700;color:var(--rb-muted);margin-top:2px;">Scan to Board</div>
+        </div>
+      </div>
+
+      <!-- Bus & Contact Info -->
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:14px;padding:18px 0;border-bottom:1px solid #eef0f4;font-size:13.5px;">
+        <div>
+          <div style="color:var(--rb-muted);font-size:12px;">Bus Type & Number</div>
+          <strong>{{ booking.bus.bus_name }}</strong><br/>
+          <span style="color:var(--rb-muted);">{{ booking.bus.bus_number }}</span>
+        </div>
+        <div>
+          <div style="color:var(--rb-muted);font-size:12px;">Traveller Contact</div>
+          <strong>{{ booking.contact_phone }}</strong><br/>
+          <span style="color:var(--rb-muted);">{{ booking.contact_email }}</span>
+        </div>
+        <div>
+          <div style="color:var(--rb-muted);font-size:12px;">Payment & Protection</div>
+          <strong>Paid via {{ booking.payment_method }}</strong><br/>
+          {% with first_pay=booking.payments.first %}
+          {% if first_pay %}<span style="font-size:11.5px;color:var(--rb-muted);">TXN: {{ first_pay.transaction_id }} · BestBus Owner</span><br/>{% endif %}
+          {% endwith %}
+          <span style="color:var(--rb-green-dark);font-weight:600;">
+            {% if booking.free_cancellation_addon %}✓ Free Cancellation Included{% else %}Standard Cancellation Policy{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- Passenger Table -->
+      <h3 style="margin:20px 0 10px;font-size:15px;">Passenger & Seat Details</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
+        <thead>
+          <tr style="background:#f6f7f9;text-align:left;color:var(--rb-muted);">
+            <th style="padding:10px 12px;border-radius:8px 0 0 8px;">Passenger Name</th>
+            <th style="padding:10px 12px;">Age / Gender</th>
+            <th style="padding:10px 12px;">Seat No</th>
+            <th style="padding:10px 12px;">Deck</th>
+            <th style="padding:10px 12px;text-align:right;border-radius:0 8px 8px 0;">Seat Fare</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for seat in booking.seats.all %}
+          <tr style="border-bottom:1px solid #eef0f4;">
+            <td style="padding:11px 12px;font-weight:700;">{{ seat.passenger_name }}</td>
+            <td style="padding:11px 12px;">{{ seat.passenger_age }} yrs · {{ seat.passenger_gender }}</td>
+            <td style="padding:11px 12px;"><span style="background:var(--rb-red-light);color:var(--rb-red);padding:3px 9px;border-radius:6px;font-weight:800;">{{ seat.seat_code }}</span></td>
+            <td style="padding:11px 12px;">{{ seat.deck }} Deck</td>
+            <td style="padding:11px 12px;text-align:right;font-weight:700;">₹{{ seat.seat_fare }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- Fare Summary -->
+      <div style="margin-top:20px;background:#fafbfd;border:1px solid #eceef2;border-radius:14px;padding:16px 20px;max-width:360px;margin-left:auto;">
+        <div class="rb-fare-row"><span>Base Fare</span><span>₹{{ booking.base_amount }}</span></div>
+        <div class="rb-fare-row"><span>GST (5%)</span><span>₹{{ booking.gst_amount }}</span></div>
+        {% if booking.addon_amount > 0 %}
+        <div class="rb-fare-row"><span>Add-ons</span><span>₹{{ booking.addon_amount }}</span></div>
+        {% endif %}
+        {% if booking.discount_amount > 0 %}
+        <div class="rb-fare-row" style="color:var(--rb-green-dark);"><span>Discount ({{ booking.promo_code }})</span><span>-₹{{ booking.discount_amount }}</span></div>
+        {% endif %}
+        <div class="rb-fare-row rb-fare-total"><span>Total Paid</span><span style="color:var(--rb-red);">₹{{ booking.total_amount }}</span></div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="no-print" style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="rb-btn rb-btn-primary" onclick="window.print()">🖨 Print / Save PDF</button>
+          <button type="button" class="rb-btn rb-btn-outline" onclick="showToast('E-Ticket sent to {{ booking.contact_email }} & {{ booking.contact_phone }}!')">✉ Email / SMS Ticket</button>
+          <a href="{% url 'home' %}" class="rb-btn rb-btn-outline">Book Another Bus</a>
+        </div>
+        {% if booking.status == 'CONFIRMED' %}
+        <button type="button" class="rb-btn" style="background:#fee2e2;color:#b91c1c;" onclick="cancelThisTicket('{{ booking.pnr }}')">Cancel Ticket</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function cancelThisTicket(pnr) {
+    if (!confirm('Are you sure you want to cancel ticket ' + pnr + '? Your seats will be released and refund will be initiated.')) return;
+    const res = await fetch('/api/bookings/' + pnr + '/cancel/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || 'Could not cancel ticket');
+      return;
+    }
+    showToast(data.message);
+    setTimeout(() => window.location.reload(), 900);
+  }
+</script>
+{% endblock %}

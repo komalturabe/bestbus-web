@@ -1,0 +1,39 @@
+{% extends "booking/base.html" %}
+{% block title %}BestCab & Tempo Traveller Rental | BestBus{% endblock %}
+
+{% block content %}
+<section style="background:linear-gradient(125deg,#0b5329,#15803d,#22c55e);color:#fff;padding:42px 0 54px;">
+  <div class="container">
+    <span style="background:rgba(255,255,255,0.2);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;">BestCab by BestBus · Verified Drivers & Transparent Fares</span>
+    <h1 style="margin:12px 0 6px;font-size:32px;font-weight:800;">Outstation Cabs, Tempo Travellers & Bus Hire</h1>
+    <p style="margin:0;opacity:0.9;">Clean vehicles, GPS enabled, zero hidden driver charges</p>
+  </div>
+</section>
+
+<div class="container" style="margin-top:-24px;padding-bottom:60px;">
+  <div class="rb-card" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;">
+    <div class="rb-input-group"><label>Pickup City</label><input type="text" class="rb-input" value="Bangalore" /></div>
+    <div class="rb-input-group"><label>Drop / Destination</label><input type="text" class="rb-input" value="Mysore" /></div>
+    <div class="rb-input-group"><label>Pickup Date</label><input type="date" class="rb-input" value="{{ today }}" /></div>
+    <button type="button" class="rb-btn rb-btn-primary" style="height:43px;" onclick="showToast('Showing available outstation cabs & mini-buses!')">Check Quotes</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:18px;">
+    {% for v in vehicles %}
+    <div class="rb-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+      <div>
+        <span style="background:var(--rb-red-light);color:var(--rb-red);padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">{{ v.tag }}</span>
+        <h3 style="margin:10px 0 4px;font-size:19px;">{{ v.name }}</h3>
+        <div style="font-size:13.5px;color:var(--rb-muted);">{{ v.seats }} · {{ v.ac }} · Verified Chauffeur</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eef0f4;padding-top:14px;">
+        <div>
+          <div style="font-size:20px;font-weight:800;">₹{{ v.base }} <span style="font-size:12px;color:var(--rb-muted);font-weight:600;">base · ₹{{ v.rate_km }}/km</span></div>
+        </div>
+        <button type="button" class="rb-btn rb-btn-primary" onclick="showToast('Quote requested for {{ v.name }}! Our BestCab partner will confirm shortly.')">Book Vehicle</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

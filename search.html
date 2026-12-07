@@ -1,0 +1,185 @@
+{% extends "booking/base.html" %}
+{% load static %}
+{% block title %}{{ from_city }} to {{ to_city }} Bus Tickets | BestBus{% endblock %}
+
+{% block content %}
+<!-- Sticky Modify Search Bar -->
+<section class="rb-modify-bar">
+  <div class="container">
+    <form class="rb-modify-form" action="{% url 'search_buses' %}" method="get" autocomplete="off">
+      <div class="rb-modify-input-wrap">
+        <input type="text" name="from" id="modFrom" class="rb-modify-input" value="{{ from_city }}" placeholder="From city" list="cityDatalist" required />
+      </div>
+      <button type="button" class="rb-swap-btn" onclick="swapModify()" title="Swap" style="flex-shrink:0;">⇄</button>
+      <div class="rb-modify-input-wrap">
+        <input type="text" name="to" id="modTo" class="rb-modify-input" value="{{ to_city }}" placeholder="To city" list="cityDatalist" required />
+      </div>
+      <div class="rb-modify-input-wrap" style="max-width:190px;">
+        <input type="date" name="date" id="modDate" class="rb-modify-input" value="{{ travel_date }}" min="{{ today }}" required />
+      </div>
+      <input type="hidden" name="women" value="{% if women_mode %}1{% else %}0{% endif %}" />
+      <button type="submit" class="rb-btn rb-btn-primary">Modify Search</button>
+    </form>
+    <datalist id="cityDatalist"></datalist>
+  </div>
+</section>
+
+<!-- 7-Day Date Strip -->
+<section class="rb-date-strip">
+  <div class="container">
+    <div class="rb-date-strip-inner">
+      {% for d in date_strip %}
+      <a href="{% url 'search_buses' %}?from={{ from_city }}&to={{ to_city }}&date={{ d.iso }}{% if women_mode %}&women=1{% endif %}" class="rb-date-tab {% if d.active %}active{% endif %}">
+        <div>{{ d.day_name }}</div>
+        <div style="font-size:13.5px;margin-top:2px;">{{ d.day_num }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  {% if same_city_error %}
+    <div class="rb-card" style="margin:36px 0; text-align:center; padding:42px;">
+      <h2 style="margin:0 0 8px;">Source and Destination cannot be the same</h2>
+      <p style="color:var(--rb-muted);margin:0 0 18px;">Please pick two different Indian cities to search available buses.</p>
+      <a href="{% url 'home' %}" class="rb-btn rb-btn-primary">Back to Home</a>
+    </div>
+  {% elif invalid_city_error %}
+    <div class="rb-card" style="margin:36px 0; text-align:center; padding:42px;">
+      <h2 style="margin:0 0 8px;">City not found in route network</h2>
+      <p style="color:var(--rb-muted);margin:0 0 18px;">Try popular cities like Bangalore, Hyderabad, Mumbai, Pune, Chennai, Delhi, Jaipur, Goa, Ahmedabad, or Kochi.</p>
+      <a href="{% url 'search_buses' %}?from=Bangalore&to=Hyderabad&date={{ travel_date }}" class="rb-btn rb-btn-primary">Search Bangalore → Hyderabad</a>
+    </div>
+  {% else %}
+    <div class="rb-search-layout">
+      <!-- LEFT FILTER SIDEBAR -->
+      <aside class="rb-filters-panel">
+        <div class="rb-filter-head">
+          <strong style="font-size:15px;">FILTERS</strong>
+          <button type="button" class="rb-bus-link-btn" style="color:var(--rb-red);" onclick="resetAllFilters()">RESET ALL</button>
+        </div>
+
+        <!-- Quick Feature Toggles -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Quick Filters</h4>
+          <label class="rb-checkbox-row"><input type="checkbox" id="fltPrimo" onchange="applyFilters()" /> ★ Primo Top Rated Buses</label>
+          <label class="rb-checkbox-row"><input type="checkbox" id="fltLive" onchange="applyFilters()" /> 📍 Live Bus Tracking</label>
+          <label class="rb-checkbox-row"><input type="checkbox" id="fltFreeCancel" onchange="applyFilters()" /> 🛡 Free Cancellation</label>
+          <label class="rb-checkbox-row"><input type="checkbox" id="fltRtc" {% if rtc_filter %}checked{% endif %} onchange="applyFilters()" /> 🏛 Govt RTC Buses Only</label>
+          <label class="rb-checkbox-row"><input type="checkbox" id="fltWomen" {% if women_mode %}checked{% endif %} onchange="applyFilters()" /> ♀ Women-Friendly Seats</label>
+        </div>
+
+        <!-- Departure Time -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Departure Time</h4>
+          <div class="rb-time-grid">
+            <button type="button" class="rb-chip-toggle" data-dep="before6" onclick="toggleTimeChip(this, 'dep')">
+              <span>🌅</span><span>Before 6 am</span>
+            </button>
+            <button type="button" class="rb-chip-toggle" data-dep="6to12" onclick="toggleTimeChip(this, 'dep')">
+              <span>☀️</span><span>6 am to 12 pm</span>
+            </button>
+            <button type="button" class="rb-chip-toggle" data-dep="12to18" onclick="toggleTimeChip(this, 'dep')">
+              <span>🌇</span><span>12 pm to 6 pm</span>
+            </button>
+            <button type="button" class="rb-chip-toggle" data-dep="after18" onclick="toggleTimeChip(this, 'dep')">
+              <span>🌙</span><span>After 6 pm</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bus Types -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Bus Types</h4>
+          <label class="rb-checkbox-row"><input type="checkbox" class="flt-bustype" value="AC" onchange="applyFilters()" /> A/C</label>
+          <label class="rb-checkbox-row"><input type="checkbox" class="flt-bustype" value="NONAC" onchange="applyFilters()" /> Non A/C</label>
+          <label class="rb-checkbox-row"><input type="checkbox" class="flt-bustype" value="SLEEPER" onchange="applyFilters()" /> Sleeper</label>
+          <label class="rb-checkbox-row"><input type="checkbox" class="flt-bustype" value="SEATER" onchange="applyFilters()" /> Seater</label>
+        </div>
+
+        <!-- Max Fare -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Max Ticket Price: <span id="maxFareVal" style="color:var(--rb-red);">₹2500</span></h4>
+          <input type="range" id="fltMaxFare" min="300" max="2500" step="50" value="2500" style="width:100%;accent-color:var(--rb-red);" oninput="document.getElementById('maxFareVal').textContent='₹'+this.value; applyFilters();" />
+        </div>
+
+        <!-- Amenities -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Amenities</h4>
+          {% for am in amenities_list %}
+          <label class="rb-checkbox-row">
+            <input type="checkbox" class="flt-amenity" value="{{ am }}" onchange="applyFilters()" /> {{ am }}
+          </label>
+          {% endfor %}
+        </div>
+
+        <!-- Operators -->
+        <div class="rb-filter-group">
+          <h4 class="rb-filter-title">Bus Operators</h4>
+          {% for op in operators_list %}
+          <label class="rb-checkbox-row">
+            <input type="checkbox" class="flt-operator" value="{{ op }}" onchange="applyFilters()" /> {{ op }}
+          </label>
+          {% endfor %}
+        </div>
+      </aside>
+
+      <!-- RIGHT RESULTS COLUMN -->
+      <section>
+        {% if women_mode %}
+        <div style="background:linear-gradient(90deg,#fdf2f8,#fff);border:1px solid #f9a8d4;border-radius:14px;padding:12px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;">
+          <div><strong style="color:#be185d;">♀ Booking for Women Active:</strong> Showing buses with pink ladies-reserved seats & high safety ratings. Use code <strong>WOMEN15</strong>!</div>
+        </div>
+        {% endif %}
+
+        <!-- Sort Bar -->
+        <div class="rb-sort-bar">
+          <div>
+            <strong style="font-size:15.5px;"><span id="visibleBusCount">{{ buses_count }}</span> Buses</strong>
+            <span style="color:var(--rb-muted);font-size:13px;"> found for {{ from_city }} → {{ to_city }} ({{ travel_date_display }})</span>
+          </div>
+          <div class="rb-sort-pills">
+            <span style="font-size:12px;font-weight:700;color:var(--rb-muted);">SORT BY:</span>
+            <button type="button" class="rb-sort-btn active" data-sort="relevance" onclick="setSort('relevance', this)">Relevance</button>
+            <button type="button" class="rb-sort-btn" data-sort="departure" onclick="setSort('departure', this)">Departure</button>
+            <button type="button" class="rb-sort-btn" data-sort="duration" onclick="setSort('duration', this)">Duration</button>
+            <button type="button" class="rb-sort-btn" data-sort="rating" onclick="setSort('rating', this)">Ratings</button>
+            <button type="button" class="rb-sort-btn" data-sort="fare_asc" onclick="setSort('fare_asc', this)">Fare ↑</button>
+            <button type="button" class="rb-sort-btn" data-sort="seats" onclick="setSort('seats', this)">Seats</button>
+          </div>
+        </div>
+
+        <!-- Bus Cards Container -->
+        <div id="busResultsContainer"></div>
+      </section>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.SEARCH_CONTEXT = {
+    fromCity: "{{ from_city|escapejs }}",
+    toCity: "{{ to_city|escapejs }}",
+    travelDate: "{{ travel_date|escapejs }}",
+    womenMode: {% if women_mode %}true{% else %}false{% endif %},
+    rtcFilter: "{{ rtc_filter|escapejs }}",
+    buses: {{ buses_json|safe }},
+    cities: {{ cities_json|safe }},
+  };
+
+  // Populate datalist for modify bar
+  const dl = document.getElementById('cityDatalist');
+  if (dl && window.SEARCH_CONTEXT.cities) {
+    dl.innerHTML = window.SEARCH_CONTEXT.cities.map(c => `<option value="${c.name}">`).join('');
+  }
+  function swapModify() {
+    const f = document.getElementById('modFrom');
+    const t = document.getElementById('modTo');
+    const tmp = f.value; f.value = t.value; t.value = tmp;
+  }
+</script>
+<script src="{% static 'js/search.js' %}"></script>
+{% endblock %}
